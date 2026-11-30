@@ -1,5 +1,6 @@
 
 
+
 name: Order API CI/CD
 
 on:
@@ -16,6 +17,9 @@ jobs:
   test:
     name: Run Python Tests
     runs-on: ubuntu-latest
+
+    env:
+      STORAGE_ACCOUNT_NAME: teststorageaccount
 
     steps:
       - name: Checkout repository
