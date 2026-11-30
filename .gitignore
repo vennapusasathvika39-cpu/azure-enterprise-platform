@@ -1,0 +1,36 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Python
+__pycache__/
+.pytest_cache/
+venv/
+.venv/
+
+# IDE and OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local test and diagnostic artifacts
+application/test-upload.txt
+uat-final-logs.zip
+uat-latest-logs.zip
+uat-logs.zip

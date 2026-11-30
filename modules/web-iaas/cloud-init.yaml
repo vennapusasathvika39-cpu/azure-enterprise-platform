@@ -1,0 +1,26 @@
+
+#cloud-config
+
+package_update: true
+
+packages:
+  - nginx
+
+write_files:
+  - path: /var/www/html/index.html
+    content: |
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Azure Order Platform</title>
+      </head>
+      <body>
+        <h1>Order and Telemetry Platform</h1>
+        <h2>UAT Environment</h2>
+        <p>Welcome to our Azure Linux Web Server!</p>
+      </body>
+      </html>
+
+runcmd:
+  - systemctl enable nginx
+  - systemctl restart nginx
