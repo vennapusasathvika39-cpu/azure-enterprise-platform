@@ -84,3 +84,9 @@ variable "postgres_admin_password" {
   type      = string
   sensitive = true
 }
+
+variable "ssh_public_key" {
+  description = "SSH public key for UAT web VM"
+  type        = string
+  sensitive   = true
+}

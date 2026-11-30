@@ -112,9 +112,7 @@ module "web_iaas" {
 
   admin_username = "azureuser"
 
-  ssh_public_key = file(
-    pathexpand("~/.ssh/id_ed25519.pub")
-  )
+  ssh_public_key = var.ssh_public_key
 
   environment = var.environment
 }
@@ -139,3 +137,4 @@ module "monitoring" {
   environment            = var.environment
   application_gateway_id = module.app_gateway.application_gateway_id
 }
+
