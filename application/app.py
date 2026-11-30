@@ -23,7 +23,7 @@ app = Flask(__name__)
 # Azure Blob Storage configuration
 # --------------------------------------------------
 
-STORAGE_ACCOUNT_NAME = "storderuat2026xyz"
+STORAGE_ACCOUNT_NAME = os.environ["STORAGE_ACCOUNT_NAME"]
 CONTAINER_NAME = "order-data"
 
 credential = DefaultAzureCredential()
