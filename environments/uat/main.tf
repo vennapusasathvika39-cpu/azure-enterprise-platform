@@ -93,11 +93,11 @@ data "azurerm_client_config" "current" {}
 module "key_vault" {
   source = "../../modules/key-vault"
 
-  key_vault_name           = "kv-order-uat-2026xyz"
-  resource_group_name      = azurerm_resource_group.main.name
-  location                 = azurerm_resource_group.main.location
-  tenant_id                = data.azurerm_client_config.current.tenant_id
-  environment              = var.environment
+  key_vault_name      = "kv-order-uat-2026xyz"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  tenant_id           = data.azurerm_client_config.current.tenant_id
+  environment         = var.environment
 }
 module "web_iaas" {
   source = "../../modules/web-iaas"
