@@ -1,4 +1,3 @@
-
 import os
 import uuid
 
@@ -54,6 +53,7 @@ def get_db_connection():
 # Home / Health check
 # --------------------------------------------------
 
+@app.route("/api/health", methods=["GET"])
 @app.route("/", methods=["GET"])
 def home():
     try:
@@ -82,6 +82,7 @@ def home():
 # Create Order
 # --------------------------------------------------
 
+@app.route("/api/orders", methods=["POST"])
 @app.route("/orders", methods=["POST"])
 def create_order():
     data = request.get_json(silent=True) or {}
@@ -143,6 +144,7 @@ def create_order():
 # Get Orders
 # --------------------------------------------------
 
+@app.route("/api/orders", methods=["GET"])
 @app.route("/orders", methods=["GET"])
 def get_orders():
     try:
@@ -182,6 +184,7 @@ def get_orders():
 # Receive Telemetry
 # --------------------------------------------------
 
+@app.route("/api/telemetry", methods=["POST"])
 @app.route("/telemetry", methods=["POST"])
 def receive_telemetry():
     data = request.get_json(silent=True) or {}
@@ -231,6 +234,7 @@ def receive_telemetry():
 # Get Telemetry
 # --------------------------------------------------
 
+@app.route("/api/telemetry", methods=["GET"])
 @app.route("/telemetry", methods=["GET"])
 def get_telemetry():
     try:
@@ -269,6 +273,7 @@ def get_telemetry():
 # Upload File to Azure Blob Storage
 # --------------------------------------------------
 
+@app.route("/api/upload", methods=["POST"])
 @app.route("/upload", methods=["POST"])
 def upload_file():
 
@@ -329,5 +334,3 @@ if __name__ == "__main__":
         port=port,
         debug=False
     )
-
-
