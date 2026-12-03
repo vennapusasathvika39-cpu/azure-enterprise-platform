@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order & Telemetry Dashboard</title>
+  <style>
+    :root{--bg:#f3f6fb;--surface:#fff;--ink:#182235;--muted:#68758a;--line:#e4eaf2;--blue:#2857c5;--blue2:#eaf0ff;--green:#16845b;--red:#bd3a42;--shadow:0 12px 32px rgba(31,48,78,.07)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+    header{background:#14213a;color:#fff;padding:22px max(22px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:#294a91;display:grid;place-items:center;font-weight:800;font-size:20px}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:#b9c7df;font-size:12px}.env{font-size:12px;color:#d7e2f7;border:1px solid #50627f;border-radius:999px;padding:7px 12px}
+    main{max-width:1200px;margin:28px auto;padding:0 22px 48px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}.intro h2{font-size:25px;margin:0 0 4px}.intro p{color:var(--muted);margin:0}.actions{display:flex;gap:9px;flex-wrap:wrap}
+    button{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;font-size:13px}.primary{background:var(--blue);color:white}.secondary{background:#e8edf6;color:#26354f}.primary:hover{background:#1d459f}.secondary:hover{background:#dce4f1}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:17px 19px;box-shadow:var(--shadow)}.card .label{color:var(--muted);font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.05em}.metric{font-size:29px;font-weight:750;margin-top:6px}.sub{font-size:12px;color:var(--muted)}.health-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#aab4c4;margin-right:7px}.health-dot.ok{background:#17a36b}.health-dot.bad{background:#d94b53}
+    .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.85fr);gap:16px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.panel-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.panel-head h3{font-size:16px;margin:0}.tabs{display:flex;gap:6px}.tab{background:transparent;color:var(--muted);padding:8px 12px}.tab.active{background:var(--blue2);color:var(--blue)}.table-wrap{overflow:auto;max-height:470px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:#f8faff;color:#526078;font-size:11px;text-transform:uppercase;letter-spacing:.04em}td{color:#26344b}.empty{padding:30px;color:var(--muted);text-align:center}.table-note{padding:11px 16px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
+    .form-card{padding:17px 18px}.form-card h3{margin:0 0 4px;font-size:16px}.form-card p{color:var(--muted);font-size:12px;margin:0 0 14px}.field{margin:11px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.field textarea{width:100%;min-height:142px;resize:vertical;border:1px solid #d8e0eb;border-radius:9px;padding:11px;font:12px/1.5 Consolas,monospace;color:#26344b;background:#fbfcff}.field textarea:focus{outline:2px solid #c6d5ff;border-color:#7193eb}.submit-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.message{font-size:12px;margin-top:10px;white-space:pre-wrap}.message.ok{color:var(--green)}.message.err{color:var(--red)}.notice{margin-top:16px;padding:12px 14px;border-radius:10px;background:#fff8e8;color:#765513;border:1px solid #f2e1b5;font-size:12px}
+    @media(max-width:850px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}@media(max-width:540px){.cards{grid-template-columns:1fr}.intro h2{font-size:21px}main{padding:0 14px 35px}header{padding:17px 14px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">O</div><div><h1>Order & Telemetry Platform</h1><p>Three-tier Azure application dashboard</p></div></div>
+  <div class="env" id="environmentBadge">Connecting to environment…</div>
+</header>
+<main>
+  <section class="intro">
+    <div><h2>Application overview</h2><p>View database records and submit new order or device telemetry data.</p></div>
+    <div class="actions"><button class="secondary" id="refreshAll">Refresh data</button></div>
+  </section>
+  <section class="cards">
+    <div class="card"><div class="label">API status</div><div class="metric" style="font-size:20px" id="apiStatus"><span class="health-dot"></span>Checking</div><div class="sub" id="dbStatus">Checking database connection</div></div>
+    <div class="card"><div class="label">Orders loaded</div><div class="metric" id="orderCount">—</div><div class="sub">Records returned by PostgreSQL API</div></div>
+    <div class="card"><div class="label">Telemetry loaded</div><div class="metric" id="telemetryCount">—</div><div class="sub">Records returned by PostgreSQL API</div></div>
+  </section>
+  <section class="layout">
+    <div class="panel">
+      <div class="panel-head"><h3>Database records</h3><div class="tabs"><button class="tab active" id="ordersTab">Orders</button><button class="tab" id="telemetryTab">Telemetry</button></div></div>
+      <div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"><tr><td class="empty">Loading records…</td></tr></tbody></table></div>
+      <div class="table-note" id="tableNote">Data is retrieved from the application's GET API endpoints.</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Submit input data</h3><span class="sub">POST to API</span></div>
+      <div class="form-card">
+        <div class="field"><label for="orderJson">New order JSON</label><textarea id="orderJson" spellcheck="false" placeholder='Paste the JSON fields accepted by your POST /api/orders endpoint.'></textarea></div>
+        <div class="submit-row"><span class="sub">Endpoint: /api/orders</span><button class="primary" id="sendOrder">Submit order</button></div>
+        <div class="message" id="orderMessage" aria-live="polite"></div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+        <div class="field"><label for="telemetryJson">New telemetry JSON</label><textarea id="telemetryJson" spellcheck="false">{
+  "device_id": "demo-device-01",
+  "activity": "walking",
+  "sensor_value": 0.85
+}</textarea></div>
+        <div class="submit-row"><span class="sub">Endpoint: /api/telemetry</span><button class="primary" id="sendTelemetry">Submit telemetry</button></div>
+        <div class="message" id="telemetryMessage" aria-live="polite"></div>
+        <div class="notice">The order form intentionally requires your API's accepted JSON fields. The telemetry example uses the device_id, activity and sensor_value fields in this project.</div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const state = { current: 'orders', orders: [], telemetry: [] };
+  const $ = id => document.getElementById(id);
+  $('environmentBadge').textContent = location.hostname.includes('uat') ? 'UAT ENVIRONMENT' : (location.hostname.includes('dev') ? 'DEV ENVIRONMENT' : location.hostname);
+
+  function rowsFrom(payload, kind) {
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === 'object') {
+      const keys = kind === 'orders' ? ['orders','items','records','data','results'] : ['telemetry','items','records','data','results'];
+      for (const key of keys) if (Array.isArray(payload[key])) return payload[key];
+      if (Array.isArray(payload.result)) return payload.result;
+      return [payload];
+    }
+    return [];
+  }
+  function renderTable() {
+    const kind = state.current;
+    const rows = state[kind];
+    const head = $('tableHead'), body = $('tableBody');
+    head.replaceChildren(); body.replaceChildren();
+    if (!rows.length) {
+      const tr = document.createElement('tr'), td = document.createElement('td');
+      td.colSpan = 1; td.className = 'empty'; td.textContent = 'No records returned. Submit data or refresh to try again.';
+      tr.appendChild(td); body.appendChild(tr); return;
+    }
+    const columns = [...new Set(rows.slice(0, 30).flatMap(row => row && typeof row === 'object' ? Object.keys(row) : []))];
+    const shown = columns.length ? columns : ['value'];
+    const trh = document.createElement('tr');
+    shown.forEach(col => { const th = document.createElement('th'); th.textContent = col.replaceAll('_',' '); trh.appendChild(th); });
+    head.appendChild(trh);
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      shown.forEach(col => {
+        const td = document.createElement('td');
+        const value = col === 'value' ? row : row?.[col];
+        td.textContent = value == null ? '—' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+  async function getJson(path) {
+    const response = await fetch(path, {headers:{'Accept':'application/json'}});
+    const text = await response.text();
+    let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {message:text}; }
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${data.message || text || 'Request failed'}`);
+    return data;
+  }
+  async function refreshHealth() {
+    try {
+      const health = await getJson('/api/health');
+      $('apiStatus').innerHTML = '<span class="health-dot ok"></span>Running';
+      $('dbStatus').textContent = `Database: ${health.database || 'reachable'}`;
+    } catch (error) {
+      $('apiStatus').innerHTML = '<span class="health-dot bad"></span>Unavailable';
+      $('dbStatus').textContent = error.message;
+    }
+  }
+  async function refreshRecords() {
+    $('tableBody').innerHTML = '<tr><td class="empty">Loading records…</td></tr>';
+    const [orders, telemetry] = await Promise.allSettled([getJson('/api/orders'), getJson('/api/telemetry')]);
+    if (orders.status === 'fulfilled') state.orders = rowsFrom(orders.value, 'orders');
+    else state.orders = [];
+    if (telemetry.status === 'fulfilled') state.telemetry = rowsFrom(telemetry.value, 'telemetry');
+    else state.telemetry = [];
+    $('orderCount').textContent = orders.status === 'fulfilled' ? state.orders.length : 'Error';
+    $('telemetryCount').textContent = telemetry.status === 'fulfilled' ? state.telemetry.length : 'Error';
+    $('tableNote').textContent = [orders.status === 'rejected' ? `Orders: ${orders.reason.message}` : '', telemetry.status === 'rejected' ? `Telemetry: ${telemetry.reason.message}` : ''].filter(Boolean).join(' | ') || 'Records loaded from the API. Select a tab to view each dataset.';
+    renderTable();
+  }
+  async function refreshAll() { await Promise.all([refreshHealth(), refreshRecords()]); }
+  function select(kind) {
+    state.current = kind;
+    $('ordersTab').classList.toggle('active', kind === 'orders');
+    $('telemetryTab').classList.toggle('active', kind === 'telemetry');
+    renderTable();
+  }
+  async function submit(path, inputId, messageId) {
+    const message = $(messageId); message.className = 'message'; message.textContent = 'Submitting…';
+    let payload;
+    try { payload = JSON.parse($(inputId).value); }
+    catch { message.className = 'message err'; message.textContent = 'Input is not valid JSON. Correct it and try again.'; return; }
+    try {
+      const response = await fetch(path, {method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+      const text = await response.text(); let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {message:text}; }
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${data.message || text || 'Request failed'}`);
+      message.className = 'message ok'; message.textContent = 'Submitted successfully. Refreshing database records…';
+      await refreshAll();
+    } catch (error) { message.className = 'message err'; message.textContent = error.message; }
+  }
+  $('ordersTab').addEventListener('click', () => select('orders'));
+  $('telemetryTab').addEventListener('click', () => select('telemetry'));
+  $('refreshAll').addEventListener('click', refreshAll);
+  $('sendOrder').addEventListener('click', () => submit('/api/orders','orderJson','orderMessage'));
+  $('sendTelemetry').addEventListener('click', () => submit('/api/telemetry','telemetryJson','telemetryMessage'));
+  refreshAll();
+})();
+</script>
+</body>
+</html>

@@ -3,3 +3,32 @@
 venv/
 __pycache__/
 *.pyc
+# Additional Terraform protection
+*.tfplan*
+*.tfstate*
+.terraform/
+
+# Backup files
+*.bak
+*.bak.*
+*.backup
+*.backup-*
+*.worker-backup-*
+
+# Temporary deployment archives
+order-telemetry-frontend-patch*.zip
+
+# Python temporary files
+*.pyc
+__pycache__/
+.pytest_cache/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Local dependencies and builds
+node_modules/
+dist/
+*tfplan*

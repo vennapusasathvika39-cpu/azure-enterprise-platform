@@ -23,7 +23,10 @@ CORS(
     app,
     resources={
         r"/api/*": {
-            "origins": ["http://localhost:5173"]
+            "origins": [
+                "http://localhost:5173",
+                "https://vennapusasathvika39-cpu.github.io"
+            ]
         }
     },
     methods=["GET", "POST", "OPTIONS"],
@@ -45,21 +48,6 @@ blob_service_client = BlobServiceClient(
     credential=credential
 )
 
-
-
-# --------------------------------------------------
-# Azure Blob Storage configuration
-# --------------------------------------------------
-
-STORAGE_ACCOUNT_NAME = os.environ["STORAGE_ACCOUNT_NAME"]
-CONTAINER_NAME = "order-data"
-
-credential = DefaultAzureCredential()
-
-blob_service_client = BlobServiceClient(
-    account_url=f"https://{STORAGE_ACCOUNT_NAME}.blob.core.windows.net",
-    credential=credential
-)
 
 
 # --------------------------------------------------

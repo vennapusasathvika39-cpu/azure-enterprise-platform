@@ -90,3 +90,15 @@ variable "ssh_public_key" {
   type        = string
   sensitive   = true
 }
+
+variable "ssl_certificate_password" {
+  description = "Password for the Application Gateway certificate"
+  type        = string
+  sensitive   = true
+}
+
+variable "ssl_certificate_base64" {
+  description = "Base64-encoded UAT Application Gateway PFX certificate"
+  type        = string
+  sensitive   = true
+}

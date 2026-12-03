@@ -16,7 +16,6 @@ resource "azurerm_network_interface" "web" {
   }
 }
 
-
 resource "azurerm_linux_virtual_machine" "web" {
   name                = var.vm_name
   resource_group_name = var.resource_group_name
@@ -50,7 +49,10 @@ resource "azurerm_linux_virtual_machine" "web" {
   custom_data = filebase64("${path.module}/cloud-init.yaml")
 
   lifecycle {
-    ignore_changes = [custom_data]
+    ignore_changes = [
+      admin_ssh_key,
+      custom_data
+    ]
   }
 
   tags = {

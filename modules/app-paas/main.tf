@@ -8,7 +8,7 @@ resource "azurerm_service_plan" "this" {
   sku_name = var.sku_name
 
   tags = {
-    Environment = var.environment
+    ENVIRONMENT = var.environment
     Project     = "Order-Telemetry-Platform"
   }
 }
@@ -49,10 +49,13 @@ resource "azurerm_linux_web_app" "this" {
 
   app_settings = merge(
     {
-      "ENVIRONMENT"                    = var.environment
-      "ENABLE_ORYX_BUILD"              = "true"
-      "SCM_DO_BUILD_DURING_DEPLOYMENT" = "true"
-      "STORAGE_ACCOUNT_NAME"           = var.storage_account_name
+      "ENVIRONMENT"                  = var.environment
+      ENABLE_ORYX_BUILD              = "true"
+      SCM_DO_BUILD_DURING_DEPLOYMENT = "true"
+      STORAGE_ACCOUNT_NAME           = var.storage_account_name
+
+      "WEBSITE_SKIP_RUNNING_KUDUAGENT" = "false"
+      "KEY_VAULT_URL"                  = replace(var.key_vault_secret_uri, "/secrets/.*$", "")
     },
     var.db_host != null ? {
       "DB_HOST"     = var.db_host
@@ -66,5 +69,8 @@ resource "azurerm_linux_web_app" "this" {
   tags = {
     Environment = var.environment
     Project     = "Order-Telemetry-Platform"
+  }
+  lifecycle {
+    ignore_changes = [app_settings]
   }
 }

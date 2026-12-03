@@ -22,9 +22,6 @@ module "network" {
   environment   = var.environment
 }
 
-
-
-
 module "app_paas" {
   storage_account_name = "storderuat2026xyz"
   key_vault_secret_uri = "https://kv-order-uat-2026xyz.vault.azure.net/secrets/DB-PASSWORD/"
@@ -49,8 +46,6 @@ module "app_paas" {
   db_user = "pgadminuser"
 
 }
-
-
 
 module "data_paas" {
   zone   = "2"
@@ -123,18 +118,33 @@ module "app_gateway" {
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
 
+  environment = var.environment
+
+  # Application Gateway subnet
   subnet_id = module.network.subnet_ids["snet-appgw"]
 
-  backend_fqdn = module.app_paas.default_hostname
+  # Backend servers
+  backend_private_ip = module.web_iaas.web_vm_private_ip
+  backend_fqdn       = module.app_paas.default_hostname
 
-  environment = var.environment
-}
-module "monitoring" {
-  source = "../../modules/monitoring"
-
-  resource_group_name    = azurerm_resource_group.main.name
-  location               = azurerm_resource_group.main.location
-  environment            = var.environment
-  application_gateway_id = module.app_gateway.application_gateway_id
+  # HTTPS certificate supplied securely through the GitHub environment secret
+  ssl_certificate_password = var.ssl_certificate_password
+  ssl_certificate_base64   = var.ssl_certificate_base64
 }
 
+resource "azurerm_role_assignment" "uat_app_key_vault_secrets_user" {
+  scope                = module.key_vault.key_vault_id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = module.app_paas.app_service_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Allow the UAT App Service managed identity to upload and read private Blob data.
+resource "azurerm_role_assignment" "uat_storage_blob_contributor" {
+  scope                = module.data_paas.storage_account_id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = module.app_paas.app_service_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Telemetry worker runs as a scheduled WebJob on the existing Linux App Service.

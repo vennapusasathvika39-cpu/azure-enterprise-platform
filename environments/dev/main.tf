@@ -125,3 +125,42 @@ resource "azurerm_role_assignment" "dev_storage_blob_contributor" {
   principal_id         = module.app_paas.app_service_principal_id
   principal_type       = "ServicePrincipal"
 }
+
+resource "azurerm_private_dns_zone" "dev_postgres_private_link" {
+  name                = "privatelink.postgres.database.azure.com"
+  resource_group_name = azurerm_resource_group.main.name
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "dev_postgres_private_link" {
+  name                  = "dev-postgres-private-link-vnet-link"
+  resource_group_name   = azurerm_resource_group.main.name
+  private_dns_zone_name = azurerm_private_dns_zone.dev_postgres_private_link.name
+  virtual_network_id    = module.network.vnet_id
+  registration_enabled  = false
+}
+
+resource "azurerm_private_endpoint" "dev_postgres" {
+  name                = "pe-postgres-dev"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  subnet_id           = module.network.subnet_ids["snet-private-endpoints"]
+
+  private_service_connection {
+    name                           = "psc-postgres-dev"
+    private_connection_resource_id = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${azurerm_resource_group.main.name}/providers/Microsoft.DBforPostgreSQL/flexibleServers/order-postgres-dev-isc-2026"
+    subresource_names              = ["postgresqlServer"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name                 = "postgres-private-dns-zone-group"
+    private_dns_zone_ids = [azurerm_private_dns_zone.dev_postgres_private_link.id]
+  }
+
+  depends_on = [
+    module.data_paas,
+    azurerm_private_dns_zone_virtual_network_link.dev_postgres_private_link
+  ]
+}
+
+# Telemetry worker runs as a scheduled WebJob on the existing Linux App Service.

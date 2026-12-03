@@ -108,3 +108,11 @@ variable "postgres_admin_password" {
   type        = string
   sensitive   = true
 }
+
+# Shared workflow variable; unused by the Dev Application Gateway.
+variable "ssl_certificate_password" {
+  description = "Unused in Dev; present for a consistent CI variable set"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

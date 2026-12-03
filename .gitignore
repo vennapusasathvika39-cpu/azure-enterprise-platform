@@ -34,3 +34,15 @@ application/test-upload.txt
 uat-final-logs.zip
 uat-latest-logs.zip
 uat-logs.zip
+
+# Ignore local backups
+*.bak*
+*.backup*
+*.worker-backup-*
+
+# Ignore temporary patch archives
+order-telemetry-frontend-patch*.zip
+
+# Generated application/test artifacts
+application/order-api.zip
+application/.pytest_cache/

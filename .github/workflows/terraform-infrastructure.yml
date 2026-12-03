@@ -1,0 +1,212 @@
+
+name: Terraform Infrastructure CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'environments/**'
+      - 'modules/**'
+      - '.github/workflows/terraform-infrastructure.yml'
+
+  push:
+    branches: [main]
+    paths:
+      - 'environments/**'
+      - 'modules/**'
+      - '.github/workflows/terraform-infrastructure.yml'
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Select Azure environment
+        type: choice
+        options: [dev, uat]
+        required: true
+
+      action:
+        description: Choose Terraform operation
+        type: choice
+        options: [plan, apply]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ inputs.environment || 'validation' }}
+  cancel-in-progress: false
+
+jobs:
+
+  # -----------------------------------------
+  # JOB 1: TERRAFORM VALIDATION
+  # -----------------------------------------
+  validate:
+    name: Validate Terraform - ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        environment: [dev, uat]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialize Terraform
+        working-directory: environments/${{ matrix.environment }}
+        run: terraform init -backend=false -input=false
+
+      - name: Validate Terraform
+        working-directory: environments/${{ matrix.environment }}
+        run: terraform validate
+
+
+  # -----------------------------------------
+  # JOB 2: TERRAFORM PLAN
+  # -----------------------------------------
+  plan:
+    name: Terraform Plan
+    needs: validate
+
+    if: github.event_name == 'workflow_dispatch'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+
+      - name: Terraform Init
+        working-directory: environments/${{ inputs.environment }}
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: "true"
+          TF_IN_AUTOMATION: "true"
+        run: |
+          terraform init \
+            -input=false \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_cli=false"
+
+      - name: Terraform Plan
+        working-directory: environments/${{ inputs.environment }}
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: "true"
+          TF_IN_AUTOMATION: "true"
+
+          TF_VAR_app_name: ${{ secrets.TF_VAR_APP_NAME }}
+          TF_VAR_ssh_public_key: ${{ secrets.TF_VAR_SSH_PUBLIC_KEY }}
+          TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_POSTGRES_ADMIN_PASSWORD }}
+          TF_VAR_ssl_certificate_password: ${{ secrets.TF_VAR_SSL_CERTIFICATE_PASSWORD }}
+          TF_VAR_ssl_certificate_base64: ${{ secrets.AGW_PFX_BASE64 }}
+
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Upload Terraform Plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: environments/${{ inputs.environment }}/tfplan
+          retention-days: 1
+
+
+  # -----------------------------------------
+  # JOB 3: TERRAFORM APPLY
+  # -----------------------------------------
+  apply:
+    name: Terraform Apply
+    needs: plan
+
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.action == 'apply'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+
+      - name: Download Terraform Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: environments/${{ inputs.environment }}
+
+      - name: Terraform Init
+        working-directory: environments/${{ inputs.environment }}
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: "true"
+          TF_IN_AUTOMATION: "true"
+        run: |
+          terraform init \
+            -input=false \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_cli=false"
+
+      - name: Terraform Apply
+        working-directory: environments/${{ inputs.environment }}
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: "true"
+          TF_IN_AUTOMATION: "true"
+        run: terraform apply -input=false -auto-approve tfplan
