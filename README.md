@@ -1,83 +1,260 @@
-# Azure Enterprise Platform
+# Hybrid IaaS + PaaS Three-Tier Order & Telemetry Processing Platform on Azure
 
-A hybrid IaaS + PaaS, three-tier order and telemetry processing demonstration on Microsoft Azure. Infrastructure is managed with Terraform and the frontend can be published through GitHub Pages.
+## 1. Project Overview
 
-## What this project demonstrates
+This project demonstrates the design and deployment of a hybrid cloud application on Microsoft Azure using Infrastructure as a Service (IaaS) and Platform as a Service (PaaS).
 
-- **Network layer:** segmented Azure virtual network and subnets, network security groups, private endpoints and private DNS.
-- **Ingress layer:** Azure Application Gateway WAF v2 with HTTP-to-HTTPS redirection and path-based routing.
-- **Web layer (IaaS):** Linux virtual machine running the web tier.
-- **Application layer (PaaS):** Linux Azure App Service hosting a Python Flask API.
-- **Data layer:** Azure Database for PostgreSQL Flexible Server and private Azure Blob Storage.
-- **Identity and secrets:** managed identity, Azure RBAC and Key Vault references.
-- **Automation:** reusable Terraform modules and GitHub Actions with Azure OIDC authentication.
-- **Environments:** separate Dev and UAT Terraform roots with remote state.
+The platform provides an order management application with a REST API, PostgreSQL database integration, simulated telemetry data, and automated deployment workflows.
 
-## Telemetry scope
+Infrastructure is provisioned using Terraform, with separate Development (Dev) and User Acceptance Testing (UAT) environments.
 
-Telemetry records in the current demo are submitted/generated test data. The repository does not currently demonstrate a live Doppler radar or ESP32 sensor connection. Do not describe the dashboard values as measured physical sensor readings.
+### Live Application Links
 
-## Repository layout
+| Resource | Link |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| Live Frontend | [Open Application](https://vennapusasathvika39-cpu.github.io/azure-enterprise-platform/) |
+| Backend API Health | [Check API Status](https://order-api-uat-20261127xyz.azurewebsites.net/) |
+| Orders REST API | [View Orders JSON](https://order-api-uat-20261127xyz.azurewebsites.net/api/orders) |
+| GitHub Repository | [View Source Code](https://github.com/vennapusasathvika39-cpu/azure-enterprise-platform) |
+| GitHub Actions | [View CI/CD Workflows](https://github.com/vennapusasathvika39-cpu/azure-enterprise-platform/actions) |
 
-```text
-.github/workflows/       GitHub Actions workflows
-application/             Flask API, schema and tests
-environments/dev/        Dev Terraform root
-environments/uat/        UAT Terraform root
-frontend/                React + Vite dashboard
-modules/                 Reusable Terraform modules
+**Note:** The backend is a REST API. It returns JSON responses rather than displaying a graphical website.
+
+## 2. Key Features
+
+- React-based frontend for order management.
+- Flask REST API using Python and Gunicorn.
+- PostgreSQL Flexible Server for persistent data storage.
+- Simulated telemetry data processing.
+- Azure Blob Storage integration.
+- Azure Key Vault and Managed Identity integration.
+- Terraform-based infrastructure provisioning.
+- Separate Development and UAT environments.
+- GitHub Actions CI/CD workflows.
+- Azure Application Gateway and Web Application Firewall infrastructure.
+
+## 3. Architecture Overview
+
+### Application Request Flow
+```
+                 USER / BROWSER
+                       |
+                       | HTTPS :443
+                       |
+                GITHUB PAGES
+                React Frontend
+                       |
+                       | HTTPS :443
+                       |
+               AZURE APP SERVICE
+                  Flask API
+                Gunicorn :8000
+                       |
+                       | PostgreSQL :5432
+                       |
+             POSTGRESQL FLEXIBLE SERVER
+                 Private Database
 ```
 
-## Frontend
+The frontend is hosted on GitHub Pages. It communicates with the Flask backend through HTTPS.
 
-The frontend is a Vite application configured for the GitHub Pages project path.
+The backend connects to PostgreSQL using port 5432. Gunicorn listens on port 8000 inside the App Service application environment.
 
-```powershell
+**Important:** The current frontend connects directly to the Azure App Service API. This request path does not pass through Application Gateway or its WAF.
+
+## 4. Technology Stack
+
+| Category | Technology |
+| ---------------------- | --------------------------------------- |
+| Cloud Platform | Microsoft Azure |
+| Infrastructure as Code | Terraform |
+| Frontend | React, JavaScript, Vite |
+| Frontend Hosting | GitHub Pages |
+| Backend | Python, Flask |
+| Application Server | Gunicorn |
+| Database | PostgreSQL Flexible Server |
+| Storage | Azure Blob Storage |
+| Security | Azure Key Vault, Managed Identity, NSGs |
+| Network | Azure Virtual Network, Subnets |
+| CI/CD | GitHub Actions |
+| Authentication | GitHub Actions OIDC |
+| Version Control | Git and GitHub |
+
+## 5. Application Port Configuration
+
+| Component | Port | Protocol | Usage |
+| ----------------- | ---- | -------- | ----------------------------- |
+| React + Vite | 5173 | HTTP | Local frontend development |
+| GitHub Pages | 443 | HTTPS | Deployed frontend access |
+| Gunicorn | 8000 | HTTP | Backend application listener |
+| Azure App Service | 443 | HTTPS | Secure API access |
+| PostgreSQL | 5432 | TCP | Database communication |
+| HTTP | 80 | HTTP | Only where configured |
+| SSH | 22 | TCP | VM administration, if enabled |
+
+**Important:** These ports do not all represent publicly exposed ports. Port 5173 is for local development. Port 8000 is the application listener. Users access the deployed API over HTTPS on port 443. PostgreSQL is intended to be accessed privately.
+
+## 6. Repository Structure
+```
+azure-enterprise-platform/
+│
+├── .github/
+│   └── workflows/
+│       ├── deploy.yml
+│       ├── deploy-uat.yml
+│       ├── deploy-frontend.yml
+│       ├── terraform-infrastructure.yml
+│       └── terraform-destroy.yml
+│
+├── application/
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── schema.sql
+│   ├── init_db.py
+│   └── tests/
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+│
+├── modules/
+│   ├── app-paas/
+│   ├── data-paas/
+│   ├── key-vault/
+│   ├── network/
+│   └── web-iaas/
+│
+├── environments/
+│   ├── dev/
+│   └── uat/
+│
+├── README.md
+└── .gitignore
+```
+
+The structure above describes the main project areas. Refer to the repository for the complete file structure.
+
+## 7. Local Setup and Execution
+
+### Prerequisites
+
+- Python 3
+- Node.js and npm
+- Git
+- Terraform
+- Azure CLI (for Azure-related operations)
+
+### Run the Frontend
+```
 cd frontend
-npm ci
-npm run build
+npm install
+npm run dev
 ```
 
-The GitHub Pages workflow builds the frontend and publishes `frontend/dist`. It currently configures the UAT App Service URL as the API endpoint. The Flask API must allow the published Pages origin through CORS.
+Local Frontend:
 
-## Backend tests
+[http://localhost:5173/](http://localhost:5173/)
 
-```powershell
+Local Orders Page:
+
+[http://localhost:5173/orders](http://localhost:5173/orders)
+
+### Run the Backend
+```
 cd application
-python -m pip install -r requirements.txt
-$env:STORAGE_ACCOUNT_NAME = "teststorageaccount"
-python -m pytest tests -v
+pip install -r requirements.txt
+gunicorn --bind=0.0.0.0:8000 app:app
 ```
 
-The test storage account name is only a non-secret placeholder for importing the Flask application during tests. Tests should mock database and storage operations.
+Local Backend API:
 
-## GitHub Actions configuration
+[http://localhost:8000/](http://localhost:8000/)
 
-Create GitHub Environments named `dev` and `uat`. Configure the Azure OIDC application/service principal trust for the repository and each environment as appropriate. Add the following environment secrets:
+Configure the required environment variables and database connectivity before starting the backend.
 
-| Secret | Dev | UAT |
-|---|---:|---:|
-| `AZURE_CLIENT_ID` | Required | Required |
-| `AZURE_TENANT_ID` | Required | Required |
-| `AZURE_SUBSCRIPTION_ID` | Required | Required |
-| `TF_VAR_APP_NAME` | Required | Required |
-| `TF_VAR_SSH_PUBLIC_KEY` | Required | Required |
-| `TF_VAR_POSTGRES_ADMIN_PASSWORD` | Required | Required |
-| `TF_VAR_SSL_CERTIFICATE_PASSWORD` | Not used | Required |
-| `AGW_PFX_BASE64` | Not used | Required |
+## 8. Infrastructure Provisioning
 
-Use the **same secret names** in each GitHub Environment, with the correct environment-specific values. `AGW_PFX_BASE64` must contain the base64-encoded contents of the UAT PFX certificate. Never commit the PFX, private keys, Terraform state, Terraform plan files, or `.tfvars` containing secrets.
+Terraform is used to provision Azure infrastructure through reusable modules.
 
-The Terraform infrastructure workflow validates on pushes and pull requests. Run it manually to create a plan or apply the selected environment. Review the plan carefully before applying. The destroy workflow is separate and requires the explicit `YES_DESTROY` confirmation; configure environment protection/reviewers before enabling destructive operations.
+The project separates infrastructure into Dev and UAT environments.
 
-## Important operational notes
+Infrastructure areas include:
 
-- Azure resources can incur charges even when idle. In particular, Application Gateway WAF v2, App Service Plans, PostgreSQL and Bastion can be material cost drivers.
-- GitHub Pages serves the frontend independently of Azure. If the UAT App Service is stopped, the static page may load but API-backed features will not work.
-- The current Pages frontend calls the App Service endpoint directly. That traffic does **not** pass through Application Gateway WAF. To put API traffic behind the WAF, configure the frontend API base URL to use the gateway hostname and a browser-trusted TLS certificate before publishing that change.
-- Do not run Terraform apply or destroy until you have reviewed the plan and verified the target subscription and environment.
+- Virtual Network and subnet segmentation.
+- Network Security Groups.
+- Linux Virtual Machine infrastructure.
+- Azure App Service.
+- PostgreSQL Flexible Server.
+- Azure Key Vault.
+- Azure Blob Storage.
+- Application Gateway and WAF.
 
+### Terraform Commands
+```
+terraform init
+terraform fmt -check -recursive
+terraform validate
+terraform plan
+```
 
-### UAT Application Gateway certificate
+Review the Terraform plan before applying infrastructure changes.
 
-Store the Base64-encoded PFX file in the UAT GitHub environment secret `AGW_PFX_BASE64` and its password in `TF_VAR_SSL_CERTIFICATE_PASSWORD`. Terraform receives the Base64 value as a sensitive variable; the PFX file does not need to be committed or present in the repository.
+## 9. CI/CD Pipeline
+
+GitHub Actions is used to automate application validation and deployment.
+
+The workflows support:
+
+- Python backend testing.
+- Frontend build and GitHub Pages deployment.
+- Manual Dev API deployment.
+- Manual UAT API deployment.
+- Terraform validation and infrastructure workflows.
+
+Azure authentication uses GitHub Actions OIDC rather than storing an Azure client secret in the repository.
+
+[View GitHub Actions Workflow History](https://github.com/vennapusasathvika39-cpu/azure-enterprise-platform/actions)
+
+## 10. Testing and Validation
+
+The following checks have been completed:
+
+- Terraform formatting validation.
+- Terraform configuration validation for Dev and UAT.
+- Python backend unit tests.
+- Frontend dependency installation.
+- Frontend production build.
+- Backend API connectivity verification.
+- PostgreSQL connectivity verification.
+- CORS verification between GitHub Pages and Azure App Service.
+- Order creation and retrieval through the deployed application.
+
+## 11. Security Considerations
+
+- Azure Key Vault is used for secret management.
+- Managed Identity is used for supported Azure service authentication.
+- PostgreSQL public network access is disabled in the configured UAT environment.
+- Network Security Groups control permitted network traffic.
+- GitHub Actions uses OIDC for Azure authentication.
+- Secrets, credentials, private keys and Terraform state files must not be committed to GitHub.
+
+## 12. Current Project Scope and Limitations
+
+- Telemetry data is simulated for demonstration purposes; live Doppler radar sensor integration is not implemented.
+- The current frontend is hosted on GitHub Pages.
+- The current frontend connects directly to the Azure App Service API over HTTPS.
+- Application Gateway and WAF infrastructure are included in the project, but the current direct API request path does not pass through them.
+- Azure services may be stopped or deallocated when not required to control cloud costs.
+
+## 13. Author's Contributions
+
+- Designed the hybrid IaaS and PaaS cloud architecture.
+- Created reusable Terraform modules.
+- Configured Dev and UAT infrastructure.
+- Developed the Flask REST API.
+- Integrated PostgreSQL database connectivity.
+- Developed the React frontend.
+- Configured GitHub Actions workflows.
+- Configured Azure authentication and application security integrations.
+- Tested the deployed frontend-to-backend-to-database workflow.
