@@ -1,3 +1,4 @@
+
 import os
 import uuid
 
@@ -5,6 +6,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from flask import Flask, request, jsonify
+from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
 from azure.identity import DefaultAzureCredential
@@ -12,10 +14,37 @@ from azure.storage.blob import BlobServiceClient
 
 
 # --------------------------------------------------
-# Flask application
+# Flask application and CORS configuration
 # --------------------------------------------------
 
 app = Flask(__name__)
+
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": ["http://localhost:5173"]
+        }
+    },
+    methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"]
+)
+
+
+# --------------------------------------------------
+# Azure Blob Storage configuration
+# --------------------------------------------------
+
+STORAGE_ACCOUNT_NAME = os.environ["STORAGE_ACCOUNT_NAME"]
+CONTAINER_NAME = "order-data"
+
+credential = DefaultAzureCredential()
+
+blob_service_client = BlobServiceClient(
+    account_url=f"https://{STORAGE_ACCOUNT_NAME}.blob.core.windows.net",
+    credential=credential
+)
+
 
 
 # --------------------------------------------------
@@ -327,6 +356,11 @@ def upload_file():
 # Run application locally
 # --------------------------------------------------
 
+
+# Browser dashboard for viewing and submitting order and telemetry records.
+@app.get("/dashboard")
+def project_dashboard():
+    return app.send_static_file("index.html")
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8001))
     app.run(

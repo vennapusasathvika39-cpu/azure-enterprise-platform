@@ -1,7 +1,8 @@
-flask
+
+Flask
+Flask-Cors
 gunicorn
 psycopg[binary]
-pytest
-pytest-mock
 azure-identity
 azure-storage-blob
+
